@@ -1,5 +1,8 @@
 # MY_AI_TRAVELLER
 
+> [!NOTE]
+> **This is an earlier version of the project.** The newer one is [Agentic-AI-Traveller](https://github.com/Hariom312003/Agentic-AI-Traveller).
+
 ### Enterprise Multi-Agent AI Travel Planning Swarm
 
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
