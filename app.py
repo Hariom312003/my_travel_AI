@@ -209,10 +209,25 @@ def flash(slot: str, message: str) -> None:
     st.session_state[f"flash_{slot}"] = message
 
 
+def background_pending() -> bool:
+    """True while background agents are still adding budget, rewards and summary."""
+    state = st.session_state.get("trip_state")
+    if not (st.session_state.get("itinerary_generated") and state):
+        return False
+    from agents.common import load_trip_state_from_file
+    latest = load_trip_state_from_file(state["user_id"])
+    if not latest or latest.get("status") in ("completed", "failed"):
+        return False
+    return time.time() - latest.get("bg_started_at", 0) < 300
+
+
 def show_flash(slot: str) -> None:
-    message = st.session_state.pop(f"flash_{slot}", None)
+    message = st.session_state.get(f"flash_{slot}")
     if message:
         st.success(message)
+        # The page reruns while background agents work; keep the message until they finish
+        if not background_pending():
+            del st.session_state[f"flash_{slot}"]
 
 
 def fill_input(key: str, text: str) -> None:
@@ -743,6 +758,7 @@ if menu == "🏠 Product Home & Sandbox":
                         "changed_days": result.get("changed_days", []), "behavior_profile": profile, "status": "itinerary_generated",
                         "agent_metrics": result.get("agent_metrics", {})
                     }
+                    st.session_state.trip_state["bg_started_at"] = time.time()
                     save_trip_state_to_file(user_id, st.session_state.trip_state)
                     run_downstream_agents_bg(st.session_state.trip_state)
                     st.session_state.original_trip_state = st.session_state.trip_state
@@ -772,7 +788,7 @@ else:
         if u_id:
             from agents.common import load_trip_state_from_file
             latest_state = load_trip_state_from_file(u_id)
-            if latest_state:
+            if latest_state and latest_state.get("bg_started_at") == st.session_state.trip_state.get("bg_started_at"):
                 dest = latest_state.get("destination") or latest_state.get("structured_query", {}).get("destination", "")
                 clean_p = clean_itinerary(latest_state.get("refined_itinerary_json") or latest_state.get("itinerary_json", {}), dest)
                 clean_text = itinerary_to_text(clean_p)
@@ -807,6 +823,8 @@ else:
         
         # ── Trip Profile Header Card ──
         st.markdown(f"## 📋 Active Trip: {state.get('destination', 'N/A')}")
+        if state.get("status") == "failed":
+            st.warning(f"Budget, rewards and summary could not be completed: {state.get('background_error', 'unknown error')}")
         col_h1, col_h2, col_h3, col_h4, col_h5 = st.columns(5)
         with col_h1:
             st.markdown(f"<div class='glass-card' style='text-align:center; padding:15px; margin:0;'><span style='font-size:24px;'>📍</span><br><b style='font-size:16px;'>{state.get('destination', 'N/A')}</b><br><span style='font-size:11px; color:#888;'>Destination</span></div>", unsafe_allow_html=True)
@@ -996,6 +1014,7 @@ else:
                                 "summary": result.get("summary", ""), "modification_intent": result.get("modification_intent", {}),
                                 "changed_days": result.get("changed_days", []), "status": "itinerary_generated"
                             }
+                            st.session_state.trip_state["bg_started_at"] = time.time()
                             save_trip_state_to_file(user_id, st.session_state.trip_state)
                             run_downstream_agents_bg(st.session_state.trip_state)
                             st.session_state.refinement_history.append({
@@ -1480,10 +1499,7 @@ else:
 
 
 # Dynamic Auto-Rerun for Background Downstream Swarms
-if st.session_state.get("itinerary_generated") and st.session_state.get("trip_state"):
-    from agents.common import load_trip_state_from_file
-    latest = load_trip_state_from_file(st.session_state.trip_state["user_id"])
-    if latest and latest.get("status") != "completed":
-        st.toast("⏳ Refining budget, rewards, and guide details in background...")
-        time.sleep(2.5)
-        st.rerun()
+if background_pending():
+    st.toast("⏳ Refining budget, rewards, and guide details in background...")
+    time.sleep(2.5)
+    st.rerun()
