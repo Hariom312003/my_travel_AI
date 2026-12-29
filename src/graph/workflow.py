@@ -652,7 +652,7 @@ refinement_graph = build_refinement_graph()
 def run_downstream_agents_bg(state: TravelState):
     """Executes the downstream steps (budget, rewards, memory, summary) in a background thread."""
     import threading
-    from agents.common import save_trip_state_to_file
+    from agents.common import load_trip_state_from_file, save_trip_state_to_file
     from monitoring.logger import logger
     
     def worker():
@@ -683,6 +683,10 @@ def run_downstream_agents_bg(state: TravelState):
             logger.info("Background downstream agents execution completed successfully.")
         except Exception as e:
             logger.error(f"Error in background downstream execution: {e}")
+            # Record the failure so the UI stops waiting for results that will never come
+            failed = load_trip_state_from_file(state["user_id"]) or dict(state)
+            failed.update(status="failed", background_error=str(e))
+            save_trip_state_to_file(state["user_id"], failed)
             
     thread = threading.Thread(target=worker, daemon=True)
     thread.start()
