@@ -1,0 +1,10 @@
+# The custom styles assume a dark page. Without this the headings are dark on dark.
+[theme]
+base = "dark"
+primaryColor = "#7b8cde"
+backgroundColor = "#0b0d19"
+secondaryBackgroundColor = "#161a2f"
+textColor = "#f8fafc"
+
+[browser]
+gatherUsageStats = false

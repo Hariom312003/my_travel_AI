@@ -204,6 +204,21 @@ def clear_user_memory(user_id: str):
     except Exception:
         pass
 
+def flash(slot: str, message: str) -> None:
+    """Keep a success message across st.rerun(); shown by show_flash(slot)."""
+    st.session_state[f"flash_{slot}"] = message
+
+
+def show_flash(slot: str) -> None:
+    message = st.session_state.pop(f"flash_{slot}", None)
+    if message:
+        st.success(message)
+
+
+def fill_input(key: str, text: str) -> None:
+    """Button callback: put an example into a text box before it is redrawn."""
+    st.session_state[key] = text
+
 # ── Log Fetcher Helper ───────────────────────────────────────────
 def get_recent_logs(n=10):
     try:
@@ -621,34 +636,32 @@ if menu == "🏠 Product Home & Sandbox":
         st.success("🎉 Sandbox Results Loaded! Observe memory transfer and separation below:")
         col_da, col_db = st.columns(2)
         with col_da:
-            st.markdown("<div style='background:rgba(123, 140, 222, 0.05); padding:15px; border-radius:12px; border:1px solid rgba(123, 140, 222, 0.2);'>", unsafe_allow_html=True)
-            st.markdown("### 👩 User: Alice (Slow Pace & Cafes)", unsafe_allow_html=True)
-            st.markdown("**Learned Profile:** Slow-pace traveler, cafe dining lover, avoids crowded zones.")
-            st.markdown("<br>**Personalized Manali Itinerary:**", unsafe_allow_html=True)
-            st.markdown(f"**Theme:** {res['alice_manali'].get('itinerary_json', {}).get('days', [{}])[0].get('theme', 'Slow walking & Cafe Spotlight')}")
-            s_alice = []
-            for d in res['alice_manali'].get('itinerary_json', {}).get('days', []):
-                for s in ["morning", "afternoon", "evening"]:
-                    for item in d.get(s, []):
-                        s_alice.append(item.get("location"))
-            st.markdown(f"📍 **Scheduled Stops:** {', '.join(s_alice[:4])}...")
-            st.markdown("🍽️ **Food Suggestions:** Cafe-style spots (e.g. Old Manali River Cafes).")
-            st.markdown("</div>", unsafe_allow_html=True)
+            with st.container(border=True):
+                st.markdown("### 👩 User: Alice (Slow Pace & Cafes)", unsafe_allow_html=True)
+                st.markdown("**Learned Profile:** Slow-pace traveler, cafe dining lover, avoids crowded zones.")
+                st.markdown("<br>**Personalized Manali Itinerary:**", unsafe_allow_html=True)
+                st.markdown(f"**Theme:** {res['alice_manali'].get('itinerary_json', {}).get('days', [{}])[0].get('theme', 'Slow walking & Cafe Spotlight')}")
+                s_alice = []
+                for d in res['alice_manali'].get('itinerary_json', {}).get('days', []):
+                    for s in ["morning", "afternoon", "evening"]:
+                        for item in d.get(s, []):
+                            s_alice.append(item.get("location"))
+                st.markdown(f"📍 **Scheduled Stops:** {', '.join(s_alice[:4])}...")
+                st.markdown("🍽️ **Food Suggestions:** Cafe-style spots (e.g. Old Manali River Cafes).")
         with col_db:
-            st.markdown("<div style='background:rgba(192, 132, 252, 0.05); padding:15px; border-radius:12px; border:1px solid rgba(192, 132, 252, 0.2);'>", unsafe_allow_html=True)
-            st.markdown("### 👨 User: Bob (Fast Pace & Adventure)", unsafe_allow_html=True)
-            st.markdown("**Learned Profile:** Fast-pace traveler, local street food lover, adventure sports enthusiast.")
-            st.markdown("<br>**Personalized Manali Itinerary:**", unsafe_allow_html=True)
-            st.markdown(f"**Theme:** {res['bob_manali'].get('itinerary_json', {}).get('days', [{}])[0].get('theme', 'Adventure Spotlight')}")
-            s_bob = []
-            for d in res['bob_manali'].get('itinerary_json', {}).get('days', []):
-                for s in ["morning", "afternoon", "evening"]:
-                    for item in d.get(s, []):
-                        s_bob.append(item.get("location"))
-            st.markdown(f"📍 **Scheduled Stops:** {', '.join(s_bob[:4])}...")
-            st.markdown("🍽️ **Food Suggestions:** Himachali street vendor items near Mall Road.")
-            st.markdown("</div>", unsafe_allow_html=True)
-            
+            with st.container(border=True):
+                st.markdown("### 👨 User: Bob (Fast Pace & Adventure)", unsafe_allow_html=True)
+                st.markdown("**Learned Profile:** Fast-pace traveler, local street food lover, adventure sports enthusiast.")
+                st.markdown("<br>**Personalized Manali Itinerary:**", unsafe_allow_html=True)
+                st.markdown(f"**Theme:** {res['bob_manali'].get('itinerary_json', {}).get('days', [{}])[0].get('theme', 'Adventure Spotlight')}")
+                s_bob = []
+                for d in res['bob_manali'].get('itinerary_json', {}).get('days', []):
+                    for s in ["morning", "afternoon", "evening"]:
+                        for item in d.get(s, []):
+                            s_bob.append(item.get("location"))
+                st.markdown(f"📍 **Scheduled Stops:** {', '.join(s_bob[:4])}...")
+                st.markdown("🍽️ **Food Suggestions:** Himachali street vendor items near Mall Road.")
+                
     st.divider()
 
     # Main User Search Form
@@ -662,21 +675,20 @@ if menu == "🏠 Product Home & Sandbox":
     with col_in_l:
         user_query = st.text_area(
             "What is your trip dream?",
+            key="trip_query",
             placeholder="e.g. Plan a 3-day Manali trip under ₹20,000. I dislike adventure. I prefer cafes and slow travel.",
             height=90
         )
     with col_in_r:
         st.markdown("**💡 Quick Prefills:**")
         for idx, ex in enumerate(example_queries):
-            if st.button(f"Scenario {idx+1}", key=f"ex_btn_{idx}", use_container_width=True):
-                st.session_state["prefill_query"] = ex
-                st.rerun()
-                
-    if "prefill_query" in st.session_state:
-        user_query = st.session_state.prefill_query
-        del st.session_state["prefill_query"]
+            st.button(f"Scenario {idx+1}", key=f"ex_btn_{idx}", use_container_width=True,
+                      on_click=fill_input, args=("trip_query", ex))
 
     plan_btn = st.button("🚀 Dispatch Agent Swarm & Generate Plan", type="primary", use_container_width=True)
+    if plan_btn and not user_query.strip():
+        st.warning("Describe your trip first, or pick a scenario.")
+    show_flash("plan")
     if plan_btn and user_query.strip():
         with st.spinner("🐝 Coordinating Agent Swarm..."):
             if api_online:
@@ -687,7 +699,7 @@ if menu == "🏠 Product Home & Sandbox":
                         st.session_state.original_trip_state = r.json()["current_state"]
                         st.session_state.itinerary_generated = True
                         st.session_state.refinement_history = []
-                        st.success("🎉 Trip plan generated successfully! Switch tabs in the sidebar navigation to view guide, maps, and monitor.")
+                        flash("plan", "🎉 Trip plan generated successfully! Switch tabs in the sidebar navigation to view guide, maps, and monitor.")
                         st.rerun()
                     else:
                         detail = r.json().get('detail', '')
@@ -736,7 +748,7 @@ if menu == "🏠 Product Home & Sandbox":
                     st.session_state.original_trip_state = st.session_state.trip_state
                     st.session_state.itinerary_generated = True
                     st.session_state.refinement_history = []
-                    st.success("🎉 Local in-process trip plan generated successfully! Navigate using the sidebar menu.")
+                    flash("plan", "🎉 Local in-process trip plan generated successfully! Navigate using the sidebar menu.")
                     st.rerun()
                 except Exception as e:
                     if "LLM unavailable" in str(e) or "No AI provider configured" in str(e):
@@ -937,17 +949,17 @@ else:
                         </div>
                         """, unsafe_allow_html=True)
             
-            refine_input = st.text_input("Refinement Request:", placeholder="e.g. Replace Day 2 with cultural activities")
+            refine_input = st.text_input("Refinement Request:", key="refine_request", placeholder="e.g. Replace Day 2 with cultural activities")
             
             col_rsug = st.columns(4)
             sugs = ["Replace Day 2 with cultural activities", "avoid adventure activities", "add cafes to Day 2", "reduce walking"]
             for col, sug in zip(col_rsug, sugs):
                 with col:
-                    if st.button(f'"{sug}"', key=f"rsug_{sug}"):
-                        refine_input = sug
-                        st.rerun()
+                    st.button(f'"{sug}"', key=f"rsug_{sug}",
+                              on_click=fill_input, args=("refine_request", sug))
 
             execute_btn = st.button("🔄 Execute day-locked modification", type="primary", use_container_width=True)
+            show_flash("refine")
             if execute_btn and refine_input.strip():
                 with st.spinner("🤖 Surgical Replanning Agent running day-lock loop..."):
                     if api_online:
@@ -961,7 +973,7 @@ else:
                                 st.session_state.refinement_history.append({
                                     "feedback": refine_input, "intent": res.get("modification_intent", {}), "changed_days": res.get("changed_days", [])
                                 })
-                                st.success("✅ Surgical replacement complete!")
+                                flash("refine", "✅ Surgical replacement complete!")
                                 st.rerun()
                             else:
                                 st.error(f"Error: {r.json().get('detail')}")
@@ -989,7 +1001,7 @@ else:
                             st.session_state.refinement_history.append({
                                 "feedback": refine_input, "intent": result.get("modification_intent", {}), "changed_days": result.get("changed_days", [])
                             })
-                            st.success("✅ Local in-process surgical replacement complete!")
+                            flash("refine", "✅ Local in-process surgical replacement complete!")
                             st.rerun()
                         except Exception as e:
                             st.error(f"Local refinement failed: {e}")
@@ -1131,6 +1143,7 @@ else:
             st.divider()
             st.markdown("#### 🎓 Finalize and Teach AI Swarm")
             st.markdown("Clicking below commits current preferences (such as avoiding adventure) to the durable user-partitioned ChromaDB space.")
+            show_flash("finalize")
             if st.button("💾 Finalize Plan & Commit Learnings", type="primary", use_container_width=True):
                 with st.spinner("Committing to ChromaDB..."):
                     if api_online:
@@ -1139,14 +1152,14 @@ else:
                                 "user_id": user_id, "final_state": state, "feedback": state.get("user_feedback")
                             }, timeout=15)
                             if r.status_code == 200:
-                                st.success("🎉 Trip finalized! Behavioral signatures saved to ChromaDB collection.")
+                                flash("finalize", "🎉 Trip finalized! Behavioral signatures saved to ChromaDB collection.")
                                 st.rerun()
                         except Exception as e:
                             st.error(f"Finalize failed: {e}")
                     else:
                         try:
                             stored = store_behavioral_memory(user_id, sq, feedback=state.get("user_feedback"))
-                            st.success(f"🎉 Trip finalized locally! Saved: {stored}")
+                            flash("finalize", f"🎉 Trip finalized locally! Saved: {stored}")
                             st.rerun()
                         except Exception as e:
                             st.error(f"Local finalize failed: {e}")

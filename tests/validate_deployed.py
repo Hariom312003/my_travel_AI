@@ -227,8 +227,8 @@ def main():
                     "contamination": []
                 }
                 
-        conv_id = os.getenv("ANTIGRAVITY_CONVERSATION_ID", "cd529a44-5651-4ad6-b223-4a7097cd0693")
-        output_path = f"/home/hariom/.gemini/antigravity-cli/brain/{conv_id}/deployed_validation_report.md"
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        output_path = os.path.join(repo_root, "scratch", "deployed_validation_report.md")
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         with open(output_path, "w", encoding="utf-8") as f:
             f.write("# 🔬 Live Deployed Application Validation Report\n\n")
