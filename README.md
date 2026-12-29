@@ -97,12 +97,12 @@ Check real-time agent execution latency, model providers, explainability logs, a
 
 * **Core & Orchestration:** Python 3.11+, LangGraph, LangChain Core
 * **Supported LLMs:** Multi-LLM provider failover pipeline:
-  1. **Google Gemini Free** (`gemini-2.5-flash-lite`) - Primary
-  2. **Groq Free** (`llama-3.3-70b-versatile`)
-  3. **OpenRouter Free** (`meta-llama/llama-3.3-70b-instruct:free`)
-  4. **Google Gemini Backup** (`gemini-2.5-flash-lite`)
-  5. **Groq Backup** (`llama-3.3-70b-versatile`)
-  6. **OpenRouter Backup** (`meta-llama/llama-3.3-70b-instruct:free`)
+  1. **Google Gemini Free** (`gemini-3.5-flash-lite`) - Primary
+  2. **Groq Free** (`openai/gpt-oss-120b`)
+  3. **OpenRouter Free** (`openrouter/free`)
+  4. **Google Gemini Backup** (`gemini-3.5-flash-lite`)
+  5. **Groq Backup** (`openai/gpt-oss-120b`)
+  6. **OpenRouter Backup** (`openrouter/free`)
 * **Vector Database:** ChromaDB
 * **API Framework:** FastAPI, Uvicorn
 * **Frontend Dashboard:** Streamlit (Custom high-contrast dark-mode theme, glassmorphic card layouts, and local typography)

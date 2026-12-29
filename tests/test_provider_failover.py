@@ -6,9 +6,13 @@ import sys
 # Ensure src is in Python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../src")))
 
-from agents.llm import call_with_failover, get_available_provider
+from agents.llm import PROVIDER_HEALTH, call_with_failover, get_available_provider
 
 class TestProviderFailover(unittest.TestCase):
+
+    def setUp(self):
+        # Cooldowns are module-level state; start every case with all providers healthy.
+        PROVIDER_HEALTH.clear()
     
     @patch('agents.llm.get_available_provider')
     @patch('agents.llm.generate_gemini')
@@ -47,8 +51,8 @@ class TestProviderFailover(unittest.TestCase):
         result = call_with_failover("Test Prompt")
         
         self.assertEqual(result, "Groq Success Response")
-        # Gemini should be retried 4 times (1 initial attempt + 3 SRE delays)
-        self.assertEqual(mock_gemini.call_count, 4)
+        # A rate limit fails over immediately, without retrying Gemini
+        self.assertEqual(mock_gemini.call_count, 1)
         mock_groq.assert_called_once()
         
     @patch('agents.llm.get_available_provider')
@@ -71,8 +75,9 @@ class TestProviderFailover(unittest.TestCase):
         result = call_with_failover("Test Prompt")
         
         self.assertEqual(result, "OpenRouter Success Response")
-        self.assertEqual(mock_gemini.call_count, 4)
-        self.assertEqual(mock_groq.call_count, 4)
+        # Transient errors: 1 initial attempt + 4 delayed retries per provider
+        self.assertEqual(mock_gemini.call_count, 5)
+        self.assertEqual(mock_groq.call_count, 5)
         mock_openrouter.assert_called_once()
         
     @patch('agents.llm.get_available_provider')
@@ -93,8 +98,8 @@ class TestProviderFailover(unittest.TestCase):
             call_with_failover("Test Prompt")
             
         self.assertIn("All AI search engines are busy due to extremely high public traffic", str(context.exception))
-        self.assertEqual(mock_gemini.call_count, 4)
-        self.assertEqual(mock_groq.call_count, 4)
+        self.assertEqual(mock_gemini.call_count, 1)  # rate limit: no retry
+        self.assertEqual(mock_groq.call_count, 5)
 
 if __name__ == "__main__":
     unittest.main()

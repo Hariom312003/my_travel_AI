@@ -43,12 +43,12 @@ def parse_cooldown_seconds(error_msg: str) -> float:
 def get_telemetry_health() -> list[dict[str, Any]]:
     # We want to return status for ALL known providers in exact priority order
     known_providers = [
-        {"name": "Gemini", "env_var": "GEMINI_API_KEY", "model": "gemini-2.5-flash-lite"},
-        {"name": "Groq", "env_var": "GROQ_API_KEY", "model": "llama-3.3-70b-versatile"},
-        {"name": "OpenRouter", "env_var": "OPENROUTER_API_KEY", "model": "meta-llama/llama-3.3-70b-instruct:free"},
-        {"name": "GeminiBackup", "env_var": "GEMINI_API_KEY_BACKUP", "model": "gemini-2.5-flash-lite"},
-        {"name": "GroqBackup", "env_var": "GROQ_API_KEY_BACKUP", "model": "llama-3.3-70b-versatile"},
-        {"name": "OpenRouterBackup", "env_var": "OPENROUTER_API_KEY_BACKUP", "model": "meta-llama/llama-3.3-70b-instruct:free"}
+        {"name": "Gemini", "env_var": "GEMINI_API_KEY", "model": "gemini-3.5-flash-lite"},
+        {"name": "Groq", "env_var": "GROQ_API_KEY", "model": "openai/gpt-oss-120b"},
+        {"name": "OpenRouter", "env_var": "OPENROUTER_API_KEY", "model": "openrouter/free"},
+        {"name": "GeminiBackup", "env_var": "GEMINI_API_KEY_BACKUP", "model": "gemini-3.5-flash-lite"},
+        {"name": "GroqBackup", "env_var": "GROQ_API_KEY_BACKUP", "model": "openai/gpt-oss-120b"},
+        {"name": "OpenRouterBackup", "env_var": "OPENROUTER_API_KEY_BACKUP", "model": "openrouter/free"}
     ]
     
     result = []
@@ -104,37 +104,37 @@ def get_available_provider() -> list[dict[str, Any]]:
     # 1. Gemini Free
     gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_KEY") or os.getenv("GOOGLE_API_KEY")
     if gemini_key and gemini_key.strip():
-        providers.append({"name": "Gemini", "model": "gemini-2.5-flash-lite", "api_key": gemini_key})
+        providers.append({"name": "Gemini", "model": "gemini-3.5-flash-lite", "api_key": gemini_key})
 
     # 2. Groq Free
     groq_key = os.getenv("GROQ_API_KEY")
     if groq_key and groq_key.strip():
-        providers.append({"name": "Groq", "model": "llama-3.3-70b-versatile", "api_key": groq_key})
+        providers.append({"name": "Groq", "model": "openai/gpt-oss-120b", "api_key": groq_key})
 
     # 3. OpenRouter Free
     openrouter_key = os.getenv("OPENROUTER_API_KEY")
     if openrouter_key and openrouter_key.strip():
-        providers.append({"name": "OpenRouter", "model": "meta-llama/llama-3.3-70b-instruct:free", "api_key": openrouter_key})
+        providers.append({"name": "OpenRouter", "model": "openrouter/free", "api_key": openrouter_key})
 
     # 4. Gemini Backup Key
     gemini_backup = os.getenv("GEMINI_API_KEY_BACKUP")
     if gemini_backup and gemini_backup.strip():
-        providers.append({"name": "GeminiBackup", "model": "gemini-2.5-flash-lite", "api_key": gemini_backup})
+        providers.append({"name": "GeminiBackup", "model": "gemini-3.5-flash-lite", "api_key": gemini_backup})
 
     # 5. Groq Backup Key
     groq_backup = os.getenv("GROQ_API_KEY_BACKUP")
     if groq_backup and groq_backup.strip():
-        providers.append({"name": "GroqBackup", "model": "llama-3.3-70b-versatile", "api_key": groq_backup})
+        providers.append({"name": "GroqBackup", "model": "openai/gpt-oss-120b", "api_key": groq_backup})
 
     # 6. OpenRouter Backup Key
     openrouter_backup = os.getenv("OPENROUTER_API_KEY_BACKUP")
     if openrouter_backup and openrouter_backup.strip():
-        providers.append({"name": "OpenRouterBackup", "model": "meta-llama/llama-3.3-70b-instruct:free", "api_key": openrouter_backup})
+        providers.append({"name": "OpenRouterBackup", "model": "openrouter/free", "api_key": openrouter_backup})
 
     # 7. Claude
     claude_key = os.getenv("CLAUDE_API_KEY") or os.getenv("CLAUDE_KEY") or os.getenv("ANTHROPIC_API_KEY")
     if claude_key and claude_key.strip():
-        providers.append({"name": "Claude", "model": "claude-3-5-sonnet-20241022", "api_key": claude_key})
+        providers.append({"name": "Claude", "model": "claude-sonnet-5-6", "api_key": claude_key})
 
     # 8. OpenAI GPT
     openai_key = os.getenv("OPENAI_API_KEY") or os.getenv("OPENAI_KEY")
@@ -491,7 +491,7 @@ def generate_claude(prompt: str, system_prompt: Optional[str], temperature: floa
         "content-type": "application/json"
     }
     payload = {
-        "model": "claude-3-5-sonnet-20241022",
+        "model": "claude-sonnet-5-6",
         "max_tokens": 4096,
         "temperature": temperature,
         "messages": [{"role": "user", "content": prompt}]
@@ -545,7 +545,8 @@ def generate_gemini(model: str, prompt: str, system_prompt: Optional[str], tempe
         
     response = robust_post(url, payload, headers, max_retries=1)
     if response.status_code == 200:
-        return response.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        parts = response.json()["candidates"][0]["content"]["parts"]
+        return "".join(part.get("text", "") for part in parts if not part.get("thought")).strip()
     else:
         raise Exception(f"Gemini API failed: {response.text}")
 
@@ -568,6 +569,8 @@ def generate_groq(model: str, prompt: str, system_prompt: Optional[str], tempera
         "messages": messages,
         "temperature": temperature
     }
+    if model.startswith("openai/gpt-oss"):
+        payload["reasoning_effort"] = "low"
     response = robust_post("https://api.groq.com/openai/v1/chat/completions", payload, headers, max_retries=1)
     if response.status_code == 200:
         return response.json()["choices"][0]["message"]["content"].strip()
