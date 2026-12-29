@@ -238,5 +238,5 @@ For commercial usage, redistribution, collaboration requests, or partnership inq
 AI Engineer | Data Engineer | Machine Learning Enthusiast  
 
 * **GitHub:** [Hariom312003](https://github.com/Hariom312003)
-* **LinkedIn:** [LinkedIn Profile](https://www.linkedin.com/in/hariom-gupta-03/)
+* **LinkedIn:** [LinkedIn Profile](https://www.linkedin.com/in/hariom-gupta-020195216)
 * **Project:** [MY_AI_TRAVELLER](https://github.com/Hariom312003/my_travel_AI)
